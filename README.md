@@ -1,6 +1,6 @@
 <h1 align="center"><img src="assets/title.webp" width="420" alt="Wheel of Shit"></h1>
 
-Who takes the meeting notes? Let a roll of toilet paper decide.
+AI takes the notes. Who’s running the meeting? **Let the Wheel of Shit decide!**
 
 Open `index.html` in a browser. The game runs locally with plain HTML, CSS and JavaScript. No installation or build step is required.
 

@@ -12,6 +12,8 @@ Open `index.html` in a browser. The game runs locally with plain HTML, CSS and J
 
 Each nonempty line gets one equal chance. Duplicate lines count separately. Winners stay on the list and can win again. The browser remembers the list and theme locally when storage is available. The game never sends names to a server.
 
+Umami counts page opens and clicks on **Spin** and **Spin again**. These events contain no participant names or draw results. The game works even when the tracker is blocked.
+
 ## Keyboard
 
 | Key | Action |
@@ -24,7 +26,7 @@ Space and Enter work as usual while you edit names.
 
 ## Project
 
-The site consists of `index.html`, `style.css`, `script.js` and `assets/`. For GitHub Pages, publish the repository root. All asset paths are relative.
+The site consists of `index.html`, `style.css`, `script.js` and `assets/`. For GitHub Pages, publish the repository root. Game assets use relative paths. The optional Umami script loads from an external host.
 
 [Game mechanics (in Polish)](SPEC.md) covers the draw, water model and editor limits. With Node.js available, run the optional checks from the repository root with `node tests/wheel.test.cjs`. They use only built-in modules.
 

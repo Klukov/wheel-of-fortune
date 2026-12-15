@@ -61,3 +61,7 @@ Wynik jest znany przed rozpoczęciem ruchu. Dla `p = V / capacity` czas wynosi `
 - `Clean Teams paste` usuwa typowe etykiety, wypunktowania, daty i godziny PL/EN na żądanie. Nieznane linie można poprawić ręcznie. `Undo` cofa ostatnią taką operację, przesunięcie lub tasowanie. `Alt+↑` i `Alt+↓` przesuwają bieżący wiersz lub zaznaczony blok.
 - Pusta lista, ponad 100 wpisów albo wpis dłuższy niż 80 znaków blokują start. Edytor pozostawia wklejony tekst do poprawienia.
 - Przeglądarka zachowuje lokalnie tekst i motyw. Przy pierwszym otwarciu po aktualizacji tylko dokładna kopia poprzedniej listy przykładowej jest zastępowana nową. Własne wpisy i pusta lista pozostają bez zmian. Po przeładowaniu zbiornik jest pusty. Brak dostępu do pamięci lokalnej nie blokuje gry.
+
+## Analityka
+
+Umami rejestruje `wheelOfShit-page-open` raz po załadowaniu strony oraz `wheelOfShit-button-spin` po każdym kliknięciu `Spin` lub `Spin again`. Skrót Enter uruchamia losowanie bez rejestrowania kliknięcia. Zdarzenia nie zawierają listy osób ani wyniku.

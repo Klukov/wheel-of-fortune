@@ -128,6 +128,18 @@ const ParticipantText = Object.freeze({
   const prefersStill = matchMedia('(prefers-reduced-motion: reduce)');
   const storageKey = 'wheel-of-fortune-v2';
 
+  // Both scripts use defer. Only analytics waits for the tracker to finish loading.
+  const trackerReady = new Promise(resolve => {
+    document.addEventListener('DOMContentLoaded', resolve, { once: true });
+  });
+
+  async function track(eventName) {
+    await trackerReady;
+    try {
+      if (typeof umami !== 'undefined') await umami.track(eventName);
+    } catch { /* Analytics failures must not interrupt the game. */ }
+  }
+
   function loadSettings() {
     try {
       // Keep lists saved in both previous editor versions.
@@ -430,7 +442,10 @@ const ParticipantText = Object.freeze({
     replaceEditor(shuffled.join('\n'));
   });
   $('pump').addEventListener('click', pump);
-  $('spin').addEventListener('click', startSpin);
+  $('spin').addEventListener('click', () => {
+    startSpin();
+    track('wheelOfShit-button-spin');
+  });
   $('theme-toggle').addEventListener('click', () => { theme = theme === 'dark' ? 'light' : 'dark'; applyTheme(); save(); });
 
   document.addEventListener('keydown', event => {
@@ -447,4 +462,5 @@ const ParticipantText = Object.freeze({
 
   applyTheme();
   syncEditor();
+  track('wheelOfShit-page-open');
 })();

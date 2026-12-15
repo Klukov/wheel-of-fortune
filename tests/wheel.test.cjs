@@ -10,7 +10,11 @@ const source = fs.readFileSync(path.join(root, 'script.js'), 'utf8');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
 const refs = [...html.matchAll(/\b(?:src|href)="([^"]+)"/g), ...css.matchAll(/url\("([^"]+)"\)/g)];
+const tracker = 'https://umami-proxy.klukov.workers.dev/script.js';
+assert.equal(refs.filter(([, ref]) => ref === tracker).length, 1);
+assert.ok(html.includes('data-website-id="71deff4b-cbb9-4314-b16f-b1f514550ec6"'));
 for (const [, ref] of refs) {
+  if (ref === tracker) continue;
   const url = new URL(ref, 'https://example.org/wheel-of-fortune/');
   assert.ok(url.href.startsWith('https://example.org/wheel-of-fortune/'), ref);
   let dir = root;

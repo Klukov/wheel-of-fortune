@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102925">
+  <title>Wheel of Shit</title>
+  <meta name="description" content="Paste a list of names, pump the leaky tank and spin a toilet roll to pick a winner.">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="preload" href="assets/winner.webp" as="image" fetchpriority="low">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <h1><img src="assets/title.webp" width="2149" height="732" alt="Wheel of Shit" fetchpriority="high"></h1>
+    <button id="theme-toggle" class="hardware" type="button" aria-label="Light mode" title="Light mode">
+      <svg class="sun" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="4.3"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/>
+      </svg>
+      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg>
+    </button>
+  </header>
+
+  <main class="game">
+    <section class="clipboard" aria-labelledby="players-title">
+      <div class="sheet">
+        <div class="sheet-heading">
+          <h2 id="players-title">Shit list</h2>
+          <span class="count" id="count" aria-label="Entries">0</span>
+        </div>
+        <label for="people-input">One name per line</label>
+        <textarea id="people-input" rows="12" spellcheck="false" autocomplete="off"
+          aria-describedby="list-message" placeholder="Type or paste names…"></textarea>
+        <div class="tools">
+          <button id="shuffle" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2c7 0 7 12 14 12h2m-3-3 3 3-3 3M3 18h2q3 0 5-3m4-6q2-3 5-3h2m-3-3 3 3-3 3"/></svg>
+            Shuffle
+          </button>
+          <button id="move-up" type="button" title="Move up (Alt + ↑)" aria-label="Move selected lines up" aria-keyshortcuts="Alt+ArrowUp">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg>
+          </button>
+          <button id="move-down" type="button" title="Move down (Alt + ↓)" aria-label="Move selected lines down" aria-keyshortcuts="Alt+ArrowDown">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7"/></svg>
+          </button>
+        </div>
+        <div class="cleanup">
+          <button id="clean-text" type="button" title="Strip Teams timestamps, bullets and meeting labels">Clean Teams paste</button>
+          <button id="undo-edit" type="button" disabled>Undo</button>
+        </div>
+      </div>
+      <p id="list-message" role="status"></p>
+    </section>
+
+    <section class="stage" aria-label="Toilet paper wheel">
+      <div class="roll" id="wheel-scene">
+        <img src="assets/roll.webp" width="1402" height="1122" alt="" fetchpriority="high" draggable="false">
+        <svg class="dial" viewBox="0 0 400 400" preserveAspectRatio="none" role="img" aria-labelledby="roll-title">
+          <title id="roll-title">Toilet roll</title>
+          <g id="wheel"></g>
+        </svg>
+        <svg class="pointer" viewBox="0 0 92 116" aria-hidden="true">
+          <path d="M8 16Q46 1 84 16L78 62 46 110 12 63Z" fill="#961e12" stroke="#1b110d" stroke-width="8" stroke-linejoin="round"/>
+          <path d="M8 12Q46-1 84 12L77 54 46 99 14 54Z" fill="#ff492b" stroke="#1b110d" stroke-width="5" stroke-linejoin="round"/>
+          <path d="M80 17 74 53 46 94 54 58 72 51Z" fill="#c42015"/>
+          <path d="M15 17Q35 8 70 13L23 22 17 42Z" fill="#ffcf83"/>
+          <circle cx="46" cy="36" r="16" stroke="#210f09" stroke-width="5" fill="#829489"/>
+          <path d="M35 36q2-12 16-10" stroke="#fff9d8" stroke-width="4" fill="none"/>
+          <path d="m37 43 18-14" stroke="#171515" stroke-width="5"/>
+        </svg>
+        <div class="splash" aria-hidden="true"></div>
+        <div id="winner-ticket" hidden>
+          <span>Oh shit, it’s</span>
+          <strong id="winner-name" dir="auto"></strong>
+        </div>
+      </div>
+      <button id="spin" class="action spin" type="button" aria-keyshortcuts="Enter" title="Spin (Enter)" disabled>
+        <svg viewBox="0 0 36 36" aria-hidden="true"><path d="M29 12a12 12 0 1 0 0 13M30 4l1 10-10 1"/></svg>
+        <span id="spin-label">Spin</span>
+      </button>
+      <p id="spin-hint">Space to pump · Enter to spin</p>
+      <p id="result-announcement" class="sr-only" role="status"></p>
+    </section>
+
+    <section class="rig" aria-label="Flush tank">
+      <div class="tank">
+        <svg class="glass" viewBox="0 0 925 1024" aria-hidden="true">
+          <defs>
+            <clipPath id="window">
+              <path d="M125 356Q125 301 190 300L735 300Q801 299 801 362L787 654Q785 718 724 719L197 719Q137 718 135 659Z"/>
+            </clipPath>
+            <linearGradient id="water-color" x1="0" x2="0" y1="0" y2="1">
+              <stop stop-color="#6ceaff"/><stop offset=".35" stop-color="#0ebbe8"/><stop offset="1" stop-color="#007ccc"/>
+            </linearGradient>
+          </defs>
+          <g clip-path="url(#window)">
+            <g id="water" transform="translate(0 728)" visibility="hidden">
+              <path class="wave" d="M-240 0q90-22 180 0t180 0 180 0 180 0 180 0 180 0 180 0 180 0 180 0V500H-240Z"
+                fill="url(#water-color)" stroke="#c6fcff" stroke-width="9"/>
+              <g class="bubbles" fill="none" stroke="#d7faff" stroke-width="5">
+                <circle cx="280" cy="320" r="13"/><circle cx="570" cy="226" r="9"/><circle cx="669" cy="354" r="18"/>
+                <circle cx="359" cy="120" r="10"/><circle cx="620" cy="150" r="15"/><circle cx="256" cy="263" r="7"/>
+              </g>
+            </g>
+            <path d="M130 303h143l-58 421h-82zm576 0h19l-52 421h-11z" fill="white" opacity=".06"/>
+            <path d="M151 331h60m-59 46h32m-31 46h56m-55 46h30m-29 46h54m-53 46h28m-27 46h52m-51 46h26m-21 45h46"
+              stroke="#fffadf" stroke-width="8" opacity=".8"/>
+          </g>
+        </svg>
+        <div class="readout">
+          <span>Water</span>
+          <div><output id="pressure-value" aria-label="Water level in litres" aria-live="off">0.00</output> L</div>
+        </div>
+        <span class="gain" id="gain" aria-hidden="true"></span>
+      </div>
+      <button id="pump" type="button" aria-label="Pump" aria-keyshortcuts="Space" title="Pump water into the tank (Space)">
+        <span class="plunger" aria-hidden="true"></span>
+        <span class="action pump-label">Pump</span>
+      </button>
+    </section>
+  </main>
+</body>
+</html>

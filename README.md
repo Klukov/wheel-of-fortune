@@ -1,0 +1,31 @@
+<h1 align="center"><img src="assets/title.webp" width="420" alt="Wheel of Shit"></h1>
+
+Who takes the meeting notes? Let a roll of toilet paper decide.
+
+Open `index.html` in a browser. The game runs locally with plain HTML, CSS and JavaScript. No installation or build step is required.
+
+## Play
+
+1. Paste one name per line into **Shit list**. If you copied a Teams meeting roster, use **Clean Teams paste** and check the result. **Undo** restores the previous text.
+2. Hit **Pump** to fill the leaky tank. Each stroke adds 4–6 litres. The fuller the tank, the faster it drains.
+3. Hit **Spin**. More water makes the roll spin faster and longer, up to 10 seconds. An empty tank works too.
+
+Each nonempty line gets one equal chance. Duplicate lines count separately. Winners stay on the list and can win again. The browser remembers the list and theme locally when storage is available. The game never sends names to a server.
+
+## Keyboard
+
+| Key | Action |
+| --- | --- |
+| Space | Pump once |
+| Enter | Spin |
+| Alt + ↑ / ↓ | Move the current line or selected lines in the editor |
+
+Space and Enter work as usual while you edit names.
+
+## Project
+
+The site consists of `index.html`, `style.css`, `script.js` and `assets/`. For GitHub Pages, publish the repository root. All asset paths are relative.
+
+[Game mechanics (in Polish)](SPEC.md) covers the draw, water model and editor limits. With Node.js available, run the optional checks from the repository root with `node tests/wheel.test.cjs`. They use only built-in modules.
+
+[MIT license](LICENSE)

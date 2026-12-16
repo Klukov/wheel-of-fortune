@@ -70,24 +70,32 @@ assert.equal(Tank.format(0), '0.00');
 assert.equal(Tank.format(52.076), '52.08');
 assert.equal(Tank.format(100), '100.00');
 
-// The low range uses the old half-life and never divides by an empty tank.
+// The last litre drains at the threshold rate until the tank is empty.
 assert.equal(Tank.drainRate(0), 0);
-for (const initial of [4, 5.67, 10]) {
-  assert.equal(Tank.level(initial, Tank.baseHalfLife), initial / 2);
-}
-assert.ok(Math.abs(Tank.drainRate(10.00001) - Tank.drainRate(10)) < 0.00001);
+for (const level of [0.01, 0.5, 0.99, 1]) assert.equal(Tank.drainRate(level), 10 / 19);
+assert.equal(Tank.format(Tank.level(1, 0.95)), '0.50');
+assert.equal(Tank.level(1, 1.9), 0);
+assert.equal(Tank.format(Tank.level(0.5, 0.93)), '0.01');
+assert.equal(Tank.level(0.5, 0.95), 0);
 
-// Check the additional flow at 50%, 80% and 100% using the fractional fill.
-const extra = level => Tank.drainRate(level) - Math.LN2 * level / Tank.baseHalfLife;
-assert.ok(Math.abs(extra(50) - Tank.extraAtFull / 16) < 1e-8);
-assert.ok(Math.abs(extra(80) - Tank.extraAtFull / 2) < 1e-8);
-assert.ok(Math.abs(extra(100) - Tank.extraAtFull) < 1e-8);
-assert.equal(Tank.format(Tank.level(100, 1)), '54.83');
-assert.equal(Tank.format(Tank.level(100, 10)), '7.05');
-for (const initial of [0, 4, 5.67, 10, 10.01, 25, 50, 80, 99, 100]) {
+// The leak stays proportional above the threshold, even if a frame crosses it.
+assert.equal(Tank.drainRate(2), 20 / 19);
+assert.equal(Tank.drainRate(4), 40 / 19);
+assert.equal(Tank.drainRate(9.5), 5);
+assert.equal(Tank.drainRate(47.5), 25);
+assert.equal(Tank.drainRate(95), 50);
+const timeFromTwoToOne = 1.9 * Math.LN2;
+assert.ok(Math.abs(Tank.level(2, timeFromTwoToOne) - 1) < 1e-10);
+assert.ok(Math.abs(Tank.level(2, timeFromTwoToOne + 0.95) - 0.5) < 1e-10);
+assert.equal(Tank.level(2, timeFromTwoToOne + 1.9), 0);
+assert.equal(Tank.format(Tank.level(100, 1)), '59.08');
+assert.ok(Tank.level(100, 10.63) > 0);
+assert.equal(Tank.level(100, 10.65), 0);
+for (const initial of [0, 0.5, 0.99, 1, 1.01, 3, 4, 5, 5.67, 10, 25, 50, 80, 99, 100]) {
   assert.equal(Tank.level(initial, 0), initial);
+  assert.equal(Tank.level(initial, -1), initial);
   assert.equal(Tank.level(initial, 3600), 0);
-  // Splitting elapsed time at arbitrary points, including a crossing of 10 L.
+  // Splitting elapsed time into frames must not change the result.
   for (const seconds of [0.07, 1, 10]) {
     const split = Tank.level(Tank.level(initial, 0.037), seconds - 0.037);
     assert.ok(Math.abs(split - Tank.level(initial, seconds)) < 1e-6);
@@ -100,13 +108,16 @@ function heldPace(hz, seconds) {
   }
   return level;
 }
-// At 20 strokes/s one average stroke replaces the lost water. At 19 it falls short.
-assert.ok(Tank.level(100, 1 / 20) + 5 > 100);
-assert.ok(Tank.level(100, 1 / 19) + 5 < 100);
-assert.equal(Tank.format(heldPace(5, 30)), '61.80');
-assert.equal(Tank.format(heldPace(15, 10)), '90.44');
-assert.equal(Tank.format(heldPace(19, 10)), '99.02');
-assert.equal(heldPace(20, 3), 100);
+// Sample the whole interval between steady 5 L strokes, including the dip before the next one.
+for (const [hz, expectedMean] of [[2, 19], [5, 47.5], [7, 66.5], [8, 76], [9, 85.5], [10, 95]]) {
+  const peak = heldPace(hz, 40);
+  assert.ok(Math.abs(peak - Tank.level(peak, 1 / hz) - 5) < 1e-6);
+  let total = 0;
+  for (let i = 0; i < 100; i++) total += Tank.level(peak, (i + 0.5) / (100 * hz));
+  assert.ok(Math.abs(total / 100 - expectedMean) < 0.001, 'Unexpected mean at ' + hz + ' strokes/s');
+}
+assert.equal(Tank.format(heldPace(10, 40)), '97.52');
+assert.equal(heldPace(11, 10), 100);
 
 // The random draw is shifted by the same hundredths the player sees.
 assert.equal(WheelMath.winner(3, 52.076, 7), (3 + 5208) % 7);
@@ -139,4 +150,4 @@ for (let count = 1; count <= 100; count++) {
 let draws = 0;
 assert.equal(WheelMath.uniformInt(3, buffer => { buffer[0] = draws++ === 0 ? 4294967295 : 5; }), 2);
 assert.equal(draws, 2);
-console.log(`PASS: site paths, editor, stochastic pump, exponential drain, pressure offset; ${checks} wheel landing/time cases.`);
+console.log(`PASS: site paths, editor, stochastic pump, two-stage drain, steady levels, pressure offset; ${checks} wheel landing/time cases.`);

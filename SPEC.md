@@ -2,6 +2,8 @@
 
 Samodzielna gra przeglądarkowa. Plik `index.html` znajduje się w katalogu głównym repozytorium. Wszystkie grafiki są w `assets/`. Interfejs jest po angielsku. Domyślnie działa w trybie ciemnym, z możliwością przełączenia na jasny.
 
+Przy każdym załadowaniu strony gra losuje scenerię z równą szansą dla każdej dostępnej opcji. Okrągłe przyciski w prawym górnym rogu przełączają między kanałem (`1`, Sewer) a łazienką (`2`, Bathroom). Zmiana scenerii zachowuje tryb jasny lub ciemny, listę, poziom wody, trwający obrót i wynik. Gra nie zapisuje wyboru scenerii.
+
 ## Przebieg gry
 
 1. Wpisz lub wklej uczestników w pole `Shit list`. Domyślna kolejność to Piotr, Paweł, Krzyś, Sebastian, Adrian, Jacek, Krzysztof, Artur, Monika i Mateusz.
@@ -13,33 +15,39 @@ Podczas pisania na liście spacja i Enter służą do edycji tekstu. Przytrzyman
 
 ## Woda
 
-W `script.js` funkcja `Tank.drainRate` liczy chwilowy odpływ w litrach na sekundę. Napełnienie `p` jest ułamkiem od 0 do 1.
+Powyżej 1 l wyciek rośnie liniowo z ilością wody. Ostatni litr wypływa w 1,90 s ze stałą prędkością około 0,53 l/s. Po opróżnieniu zbiornika wyciek ustaje.
 
-| Parametr | Wartość | Efekt |
+| Parametr w `Tank` | Wartość | Znaczenie |
 | --- | --- | --- |
 | `capacity` | 100,00 l | Maksymalny poziom |
-| `baseHalfLife` | 3,2 s | Czas spadku poziomu o połowę przy samym podstawowym odpływie |
-| `lowLevel` | 10 l | Do tego poziomu działa tylko podstawowy odpływ |
-| `C` | 0,5 | Podstawa między 0 a 1 pozwala uzyskać rosnący odpływ przy dodatnim `D` |
-| `D` | 4 | Większa wartość przesuwa dodatkowy odpływ bliżej pełnego zbiornika |
-| `extraAtFull` | 82 l/s | Dodatkowy odpływ przy pełnym zbiorniku, dobrany dla 20 pompnięć na sekundę |
+| `minStroke`, `maxStroke` | 4,00–6,00 l | Zakres porcji, średnio 5,00 l |
+| `targetPace` | 10 pompnięć/s | Tempo odniesienia. Gra zlicza każde pompnięcie. |
+| `targetLevel` | 95,00 l | Docelowa średnia w czasie przy tempie odniesienia |
+| `constantDrainBelow` | 1,00 l | Próg, poniżej którego wyciek pozostaje stały |
 
-Dla objętości `V` podstawowy odpływ jest proporcjonalny do ilości wody. Powyżej 10 l dochodzi składnik wykładniczy. Skalujemy go tak, aby płynnie rósł od zera przy progu do `extraAtFull` przy pełnym zbiorniku.
+Przy 10 pompnięciach na sekundę średni dopływ wynosi 50 l/s. Przy 95 l w zbiorniku `Tank.drainRate` daje taki sam odpływ. Powyżej progu każde dodatkowe pompnięcie na sekundę podnosi średni poziom o 9,50 l, dopóki woda się nie przelewa.
 
 ```text
-p = V / capacity
-p₀ = lowLevel / capacity
-f(p) = C^(D / p)
-base = ln(2) × V / baseHalfLife
-V ≤ lowLevel   → odpływ = base
-V > lowLevel   → odpływ = base + extraAtFull × (f(p) − f(p₀)) / (f(1) − f(p₀))
+k = targetPace × średnia porcja / targetLevel = 50/95 s⁻¹
+V > 1 l       → odpływ = k × V
+0 < V ≤ 1 l   → odpływ = k × 1 l
+V = 0         → odpływ = 0
 ```
 
-Przy 50 l chwilowo ubywa 15,96 l/s, przy 80 l już 58,33 l/s, a przy 100 l aż 103,66 l/s. Po sekundzie bez pompowania ze 100 l pozostaje 54,83 l. Przy 5 l po 3,2 s pozostaje 2,50 l.
+Funkcja `Tank.level` liczy spadek objętości od ostatniego pompnięcia. Powyżej progu stosuje wzór `V(t) = V₀ × exp(−k × t)`. Po osiągnięciu progu odejmuje stałą ilość wody na sekundę. Oblicza dokładny moment przejścia między tymi fazami, więc wynik jest niezależny od częstotliwości odświeżania ekranu. Poziom poniżej 0,005 l liczymy jako zero.
 
-Po każdym pompnięciu zapamiętujemy poziom i czas. `Tank.level` wylicza ubytek od tego momentu metodą Rungego–Kutty czwartego rzędu z krokiem do 0,05 s. Przy szybkim odpływie krok skraca się tak, by ubytek nie przekraczał 1 l na krok. Poniżej progu stosuje bezpośrednio `V(t) = V₀ × 2^(−t / baseHalfLife)`. Częstotliwość odświeżania ekranu nie zmienia wyniku. Poziom poniżej 0,005 l liczymy jako zero.
+Przy równym tempie i porcjach po 5 l poziom po ustabilizowaniu oscyluje wokół podanych średnich.
 
-Przyjmujemy maksymalne tempo gracza 20 pompnięć na sekundę. Gra zlicza każde pompnięcie. Przy tym tempie pełny zbiornik traci około 4,88 l między kliknięciami. Przy równych porcjach po 5 l napełnienie od zera trwa 2,2 s. Przy 19 pompnięciach na sekundę poziom stabilizuje się na 99,02 l tuż po pompnięciu, a przy 15 na 90,44 l. Losowe porcje od 4 do 6 l pozwalają czasem osiągnąć 100 l także przy wolniejszym tempie.
+| Pompnięcia/s | Tuż przed pompnięciem | Średnia w czasie | Tuż po pompnięciu |
+| ---: | ---: | ---: | ---: |
+| 2 | 16,61 l | 19,00 l | 21,61 l |
+| 5 | 45,04 l | 47,50 l | 50,04 l |
+| 7 | 64,03 l | 66,50 l | 69,03 l |
+| 8 | 73,53 l | 76,00 l | 78,53 l |
+| 9 | 83,02 l | 85,50 l | 88,02 l |
+| 10 | 92,52 l | 95,00 l | 97,52 l |
+
+Przy losowych porcjach można osiągnąć 100 l. Przelewanie obniża nieco średnią przy najszybszym pompowaniu. Po sekundzie przerwy ze 100 l pozostaje 59,08 l. Pełny zbiornik opróżnia się w około 10,65 s.
 
 ## Losowanie
 

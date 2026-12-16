@@ -1,44 +1,36 @@
 const Tank = Object.freeze({
   capacity: 100,
-  baseHalfLife: 3.2, // seconds
-  lowLevel: 10, // litres
-  C: 0.5, // 0 < C < 1 makes C ** (D / p) grow as the tank fills
-  D: 4, // larger values concentrate the extra drain near the top
-  extraAtFull: 82, // extra L/s at capacity, tuned for 20 strokes/s averaging 5 L
+  minStroke: 4, // litres
+  maxStroke: 6,
+  targetPace: 10, // strokes per second
+  targetLevel: 95, // time-averaged litres at targetPace
+  constantDrainBelow: 1, // litre
 
   drainRate(level) {
-    const base = Math.LN2 * level / this.baseHalfLife;
-    if (level <= this.lowLevel) return base;
-
-    // Scale the exponential from zero at the threshold to extraAtFull at capacity.
-    const fill = level / this.capacity;
-    const curve = p => this.C ** (this.D / p);
-    const start = curve(this.lowLevel / this.capacity);
-    return base + this.extraAtFull * (curve(fill) - start) / (curve(1) - start);
+    if (level <= 0) return 0;
+    // At the target level, outflow balances the average inflow in litres per second.
+    const meanStroke = (this.minStroke + this.maxStroke) / 2;
+    return this.targetPace * meanStroke * Math.max(level, this.constantDrainBelow) / this.targetLevel;
   },
 
   level(initial, seconds) {
-    let litres = initial;
-    let time = Math.max(0, seconds);
-    // At high flow shorten the RK4 step to drain at most 1 L per step.
-    while (time > 0 && litres > this.lowLevel) {
-      const a = this.drainRate(litres);
-      const step = Math.min(time, 0.05, 1 / a);
-      const b = this.drainRate(litres - step * a / 2);
-      const c = this.drainRate(litres - step * b / 2);
-      const d = this.drainRate(litres - step * c);
-      litres -= step * (a + 2 * b + 2 * c + d) / 6;
-      time -= step;
-    }
-    // Below 10 L the original exponential decay has an exact solution.
-    const remaining = litres * 2 ** (-time / this.baseHalfLife);
+    const elapsed = Math.max(0, seconds);
+    const threshold = this.constantDrainBelow;
+    const constantRate = this.drainRate(threshold);
+    const k = constantRate / threshold;
+    // Split at the exact crossing, even if a single frame spans both phases.
+    const timeToThreshold = initial > threshold ? Math.log(initial / threshold) / k : 0;
+    const remaining = elapsed < timeToThreshold
+      ? initial * Math.exp(-k * elapsed)
+      : Math.min(initial, threshold) - constantRate * (elapsed - timeToThreshold);
     // At display precision an empty tank must also act empty in the draw.
     return remaining < 0.005 ? 0 : remaining;
   },
 
   pump(level, source) {
-    // Sample all 201 hundredths, including both endpoints.
-    const amount = (400 + WheelMath.uniformInt(201, source)) / 100;
+    const min = this.hundredths(this.minStroke);
+    const count = this.hundredths(this.maxStroke) - min + 1;
+    const amount = (min + WheelMath.uniformInt(count, source)) / 100;
     return { amount, level: Math.min(this.capacity, level + amount) };
   },
 
@@ -125,6 +117,7 @@ const ParticipantText = Object.freeze({
   const $ = id => document.getElementById(id);
   const editor = $('people-input');
   const stage = document.querySelector('.stage');
+  const designButtons = $('design-picker').querySelectorAll('button[data-design]');
   const prefersStill = matchMedia('(prefers-reduced-motion: reduce)');
   const storageKey = 'wheel-of-fortune-v2';
 
@@ -165,11 +158,18 @@ const ParticipantText = Object.freeze({
   }
 
   function applyTheme() {
-    document.documentElement.dataset.theme = theme;
+    const root = document.documentElement;
+    root.dataset.theme = theme;
     const label = theme === 'dark' ? 'Light mode' : 'Dark mode';
     $('theme-toggle').title = label;
     $('theme-toggle').setAttribute('aria-label', label);
-    document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#102925' : '#a7d8c0';
+    document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--room').trim();
+  }
+
+  function selectDesign(selected) {
+    document.documentElement.dataset.design = selected.dataset.design;
+    for (const button of designButtons) button.setAttribute('aria-pressed', String(button === selected));
+    applyTheme();
   }
 
   function message(text) {
@@ -446,6 +446,7 @@ const ParticipantText = Object.freeze({
     startSpin();
     track('wheelOfShit-button-spin');
   });
+  for (const button of designButtons) button.addEventListener('click', () => selectDesign(button));
   $('theme-toggle').addEventListener('click', () => { theme = theme === 'dark' ? 'light' : 'dark'; applyTheme(); save(); });
 
   document.addEventListener('keydown', event => {
@@ -460,7 +461,7 @@ const ParticipantText = Object.freeze({
     else startSpin();
   });
 
-  applyTheme();
+  selectDesign(designButtons[Math.floor(Math.random() * designButtons.length)]);
   syncEditor();
   track('wheelOfShit-page-open');
 })();

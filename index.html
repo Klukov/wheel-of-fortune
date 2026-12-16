@@ -15,12 +15,18 @@
 <body>
   <header class="masthead">
     <h1><img src="assets/title.webp" width="2149" height="732" alt="Wheel of Shit" fetchpriority="high"></h1>
-    <button id="theme-toggle" class="hardware" type="button" aria-label="Light mode" title="Light mode">
-      <svg class="sun" viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="12" r="4.3"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/>
-      </svg>
-      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg>
-    </button>
+    <div class="appearance">
+      <div id="design-picker" role="group" aria-label="Game design">
+        <button class="hardware" type="button" data-design="sewer" aria-label="1, Sewer" title="Sewer">1</button>
+        <button class="hardware" type="button" data-design="bathroom" aria-label="2, Bathroom" title="Bathroom">2</button>
+      </div>
+      <button id="theme-toggle" class="hardware" type="button" aria-label="Light mode" title="Light mode">
+        <svg class="sun" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4.3"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/>
+        </svg>
+        <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg>
+      </button>
+    </div>
   </header>
 
   <main class="game">

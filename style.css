@@ -22,6 +22,28 @@
   --shade: radial-gradient(ellipse at 50% 35%, #efffcdb5, #dcffef52 56%, transparent 84%);
 }
 
+:root[data-design="sewer"] {
+  --backdrop: url("assets/sewer.webp");
+}
+:root[data-design="bathroom"] {
+  --backdrop: url("assets/bathroom.webp");
+  --room: #769eba;
+  --button-face: #22527c;
+  --button-edge: #0c2b4a;
+  --shade: radial-gradient(ellipse at 50% 40%, #25589340, #092e565c 78%, #071d394f);
+  --focus: #083e93;
+}
+:root[data-design="bathroom"][data-theme="light"] {
+  --room: #deefff;
+  --button-face: #f2fbff;
+  --button-ink: #10365b;
+  --button-edge: #8bc4e7;
+  --shade: none;
+}
+@media (orientation: portrait) {
+  :root[data-design="bathroom"] { --backdrop: url("assets/bathroom-portrait.webp"); }
+}
+
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body {
@@ -39,7 +61,7 @@ body::before {
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: var(--shade), url("assets/sewer.webp") center / 100% 100% no-repeat;
+  background: var(--shade), var(--backdrop, none) center / 100% 100% no-repeat;
   pointer-events: none;
 }
 h1, h2, p { margin: 0; }
@@ -83,8 +105,19 @@ h1 {
   filter: drop-shadow(0 5px 0 #120f0985);
 }
 h1 img { width: 100%; height: auto; }
-#theme-toggle { justify-self: end; }
+.appearance, #design-picker {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+}
+.appearance {
+  align-self: start;
+  gap: 12px;
+}
+#design-picker { flex-wrap: wrap; }
 .hardware {
+  flex: none;
   width: 46px;
   aspect-ratio: 1;
   display: grid;
@@ -105,6 +138,17 @@ h1 img { width: 100%; height: auto; }
 }
 .hardware:active { transform: translateY(3px); box-shadow: inset 0 2px var(--button-edge); }
 .hardware:hover { filter: brightness(1.25); }
+#design-picker .hardware {
+  width: 36px;
+  border-radius: 50%;
+  font: 900 18px/1 var(--display);
+}
+#design-picker [aria-pressed="true"] {
+  background: var(--lime);
+  color: var(--ink);
+  transform: translateY(2px);
+  box-shadow: inset 0 3px #8ec40e, 0 1px #120e09;
+}
 [data-theme="dark"] .moon, [data-theme="light"] .sun { display: none; }
 
 .game {
@@ -393,6 +437,7 @@ h1 img { width: 100%; height: auto; }
   text-shadow: 0 1px 3px #000, 0 1px 6px #000;
 }
 [data-theme="light"] #spin-hint { color: #10211b; text-shadow: 0 1px 3px #e1ffed; }
+[data-design="bathroom"] #spin-hint { color: #0a233c; text-shadow: 0 0 2px white, 0 1px 5px white; }
 
 /* Two props on one transparent 1536 × 1024 sprite sheet. */
 .rig { position: relative; }
@@ -488,7 +533,7 @@ h1 img { width: 100%; height: auto; }
   .game { min-width: min(94vw, 974px); }
 }
 @media (max-width: 980px) {
-  body::before { background-size: 100% 100%, auto 100%; }
+  [data-design="sewer"] body::before { background-size: 100% 100%, auto 100%; }
   .game {
     width: 94%;
     grid-template-columns: 35% 63%;
@@ -505,7 +550,7 @@ h1 img { width: 100%; height: auto; }
   .pump-label { min-width: 0; margin: 0; padding-inline: .5em; }
 }
 @media (max-width: 720px) {
-  body::before { background-size: 100% 100%, 155% 100%; }
+  [data-design="sewer"] body::before { background-size: 100% 100%, 155% 100%; }
   .masthead { width: 95%; padding-top: 10px; }
   .hardware { width: 39px; }
   .hardware svg { width: 19px; }
@@ -518,6 +563,13 @@ h1 img { width: 100%; height: auto; }
   .spin { min-height: 53px; font-size: clamp(24px, 8.25vw, 34px); }
   .pump-label { font-size: clamp(20px, 6vw, 26px); }
   #winner-ticket { width: 77%; padding-inline: 9%; }
+}
+@media (max-width: 640px) {
+  .masthead { grid-template-columns: 56% 44%; }
+  h1 { grid-column: 1; width: 97%; }
+  .appearance { align-self: center; gap: 8px; }
+  #design-picker { gap: 5px; }
+  #design-picker .hardware { width: 34px; }
 }
 @media (max-width: 390px) {
   .hardware { width: 35px; }
